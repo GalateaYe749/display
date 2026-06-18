@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>赛博朋克·OpenClaw数字员工 | 多智能体协作演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #050b14, #010101);
+            font-family: 'Inter', 'Segoe UI', 'Fira Code', monospace;
+            color: #d1e5ff;
+            padding: 1.8rem 1.5rem;
+            line-height: 1.45;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,500;14..32,700&family=Orbitron:wght@400;600;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        h1, h2, h3, .glow-text {
+            font-family: 'Orbitron', monospace;
+            letter-spacing: 1px;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .neon-card {
+            background: rgba(8, 18, 28, 0.75);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 2rem;
+            padding: 1.6rem 2rem;
+            box-shadow: 0 0 18px rgba(0, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .neon-card:hover {
+            border-color: #0ff;
+            box-shadow: 0 0 28px rgba(0, 255, 255, 0.25);
+        }
+
+        .title-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #0ff, #f0f, #3eff9e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 8px cyan;
+        }
+
+        .badge {
+            background: #0a1128;
+            border: 1px solid #0ff;
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: cyan;
+            font-family: monospace;
+            margin-right: 0.6rem;
+            display: inline-block;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.8rem;
+        }
+
+        .grid-3col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .agent-skill-card {
+            background: #0a1422cc;
+            border-radius: 1.5rem;
+            padding: 1rem 1.2rem;
+            border-left: 4px solid;
+            transition: 0.2s;
+        }
+        .agent-pm { border-left-color: #f0f; box-shadow: 0 0 6px #f0f55a; }
+        .agent-dev { border-left-color: #0ff; }
+        .agent-qa { border-left-color: #0f6; }
+
+        .skill-tag {
+            background: #07182e;
+            border-radius: 20px;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.7rem;
+            font-family: monospace;
+            color: #0ff;
+            display: inline-block;
+            margin: 0.2rem 0.2rem;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin: 0.8rem 0;
+        }
+        .tech-item {
+            background: #0a142f;
+            border: 1px solid cyan;
+            border-radius: 30px;
+            padding: 0.2rem 1rem;
+            font-size: 0.75rem;
+        }
+
+        hr {
+            border-color: cyan;
+            margin: 0.8rem 0;
+        }
+
+        .demo-row {
+            display: grid;
+            grid-template-columns: 1.8fr 1.2fr;
+            gap: 1.8rem;
+        }
+
+        .chat-cyber {
+            background: #07111ecc;
+            backdrop-filter: blur(12px);
+            border-radius: 1.8rem;
+            border: 1px solid cyan;
+            display: flex;
+            flex-direction: column;
+            height: 680px;
+            overflow: hidden;
+        }
+        .chat-header {
+            background: #021a2c;
+            padding: 0.8rem 1.2rem;
+            border-bottom: 1px solid cyan;
+            font-weight: bold;
+            color: cyan;
+            font-family: 'Orbitron', monospace;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+        .message {
+            display: flex;
+            gap: 0.8rem;
+            animation: fadeSlide 0.25s ease-out;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateX(-6px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            background: #00000066;
+            border: 1px solid;
+        }
+        .avatar.PM { border-color: #f0f; box-shadow: 0 0 6px fuchsia; }
+        .avatar.Dev { border-color: #0ff; }
+        .avatar.QA { border-color: #0f6; }
+        .bubble {
+            background: #0a1a2a;
+            border-radius: 1.2rem;
+            padding: 0.5rem 1rem;
+            border: 1px solid rgba(0,255,255,0.3);
+            max-width: 85%;
+        }
+        .bubble .role-name {
+            font-weight: bold;
+            font-size: 0.7rem;
+            color: cyan;
+            font-family: monospace;
+        }
+        .bubble .content {
+            font-size: 0.82rem;
+            line-height: 1.4;
+        }
+        .chat-controls {
+            padding: 1rem;
+            border-top: 1px solid cyan;
+            display: flex;
+            gap: 1rem;
+            background: #03121f;
+        }
+        .btn {
+            background: #102b3f;
+            border: 1px solid cyan;
+            color: cyan;
+            padding: 0.4rem 1.2rem;
+            border-radius: 2rem;
+            font-family: monospace;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-primary {
+            background: #0ff22a20;
+            box-shadow: 0 0 6px cyan;
+        }
+        .btn-primary:hover {
+            background: cyan;
+            color: black;
+            transform: scale(0.96);
+        }
+
+        .game-hub {
+            background: #071421d9;
+            border-radius: 1.8rem;
+            border: 1px solid #0ff;
+            padding: 1rem;
+        }
+        .game-tabs {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .game-tab {
+            background: #00000066;
+            border: 1px solid cyan;
+            padding: 0.3rem 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+        .game-tab.active {
+            background: cyan;
+            color: black;
+            box-shadow: 0 0 12px cyan;
+        }
+        canvas {
+            background: #010a14;
+            border-radius: 1rem;
+            border: 2px solid cyan;
+            box-shadow: 0 0 12px cyan;
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+        }
+        .score-panel {
+            text-align: center;
+            font-size: 0.9rem;
+            margin-top: 0.6rem;
+            font-family: monospace;
+        }
+
+        @media (max-width: 950px) {
+            .grid-2col, .grid-3col, .demo-row {
+                grid-template-columns: 1fr;
+            }
+            .neon-card {
+                padding: 1.2rem;
+            }
+        }
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+        .highlight {
+            color: #0ff;
+            font-weight: bold;
+        }
+        .term-row {
+            margin-bottom: 1rem;
+            border-bottom: 1px dashed rgba(0,255,255,0.2);
+            padding-bottom: 0.5rem;
+        }
+        .term {
+            font-family: 'JetBrains Mono', monospace;
+            color: #f0f;
+            font-weight: 600;
+        }
+        .explain {
+            color: #b8e2ff;
+            font-size: 0.85rem;
+            margin-top: 0.2rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- 赛博报告区：目标 / 核心技术（专业术语+通俗解释） / 分工与技能 -->
+    <div class="neon-card">
+        <div class="title-section">
+            <div>
+                <span class="badge">⚡ OpenClaw 2026</span>
+                <span class="badge">🤖 多智能体部门</span>
+                <span class="badge">🧠 DeepSeek驱动</span>
+            </div>
+        </div>
+        <h1>▌ 数字员工部门 · 多智能体协作实践 ▌<br> 产物直出 | 飞书原生@ | 全持久化部署</h1>
+        
+        <!-- 项目目标 -->
+        <div class="grid-2col" style="margin-top: 1.5rem;">
+            <div>
+                <h2 style="font-size: 1.4rem; border-left-color: #0ff;">🎯 项目目标</h2>
+                <p>搭建一个<strong class="highlight">可运行、可扩展、可协作</strong>的“数字员工部门”，包含三个独立OpenClaw智能体（PM/Dev/QA），部署于云服务器，通过飞书群聊实现互相@任务流转与<strong>产物直出共享</strong>，配置全持久化(NAS+软链接)，服务器重启后一键自愈。最终落地真实项目案例（贪吃蛇 & 飞机大战），验证多智能体协作效能。</p>
+                <div class="tech-stack" style="margin-top: 1rem;">
+                    <span class="tech-item">OpenClaw网关</span>
+                    <span class="tech-item">飞书WebSocket</span>
+                    <span class="tech-item">NAS持久化</span>
+                    <span class="tech-item">DeepSeek推理</span>
+                </div>
+            </div>
+            <div>
+                <h2 style="font-size: 1.4rem; border-left-color: #0ff;">⚙️ 核心技术</h2>
+                <div class="term-row">
+                    <div class="term">OpenClaw Multi-Agent Framework</div>
+                    <div class="explain">一个管理多个AI员工、让它们互相通信和协作的底层框架。</div>
+                </div>
+                <div class="term-row">
+                    <div class="term">Feishu WebSocket Channel + @mention</div>
+                    <div class="explain">通过飞书群聊的长连接，三个AI可以在同一个群里用“@名字”的方式像真人一样交接任务。</div>
+                </div>
+                <div class="term-row">
+                    <div class="term">Artifact Direct Output (产物直出)</div>
+                    <div class="explain">AI不生成文件附件，而是把代码、报告直接以文字+代码块发到群里，所有人即时可见，避免文件共享难题。</div>
+                </div>
+                <div class="term-row">
+                    <div class="term">NAS-backed Persistent Configuration</div>
+                    <div class="explain">把AI的配置文件夹用软链接指向云盘(NAS)，服务器重启后配置不会丢失，一键脚本自动恢复。</div>
+                </div>
+                <div class="term-row">
+                    <div class="term">tools.exec.mode = "deny" + Prompt Constraints</div>
+                    <div class="explain">禁止AI执行系统命令（防止安全隐患），强制要求用读写工具和代码块输出，保证安全。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数字员工分工 + 技能 -->
+        <h2 style="margin-top: 1rem;">🤖 三位数字员工 · 职责与技能</h2>
+        <div class="grid-3col">
+            <div class="agent-skill-card agent-pm">
+                <div style="font-size: 1.2rem; font-weight: bold;">🦞 项目经理 (PM) · Agent A</div>
+                <div><span class="badge">工具权限: read, write, sessions_send</span></div>
+                <p style="margin: 0.5rem 0;"><strong>专业职责</strong>：需求分析、任务拆解、指示书撰写、跨智能体协调、最终验收。</p>
+                <p><strong>通俗解释</strong>：它接客户需求，写开发任务书，分给开发，最后检查东西做没做好。</p>
+                <div><strong>技能集合</strong></div>
+                <div><span class="skill-tag">需求分析</span><span class="skill-tag">任务拆解</span><span class="skill-tag">指示书生成</span><span class="skill-tag">sessions_send</span><span class="skill-tag">验收报告</span></div>
+            </div>
+            <div class="agent-skill-card agent-dev">
+                <div style="font-size: 1.2rem; font-weight: bold;">💻 开发工程师 (Dev) · Agent B</div>
+                <div><span class="badge">工具权限: read, write, edit</span></div>
+                <p style="margin: 0.5rem 0;"><strong>专业职责</strong>：解读指示书、代码实现、产物直出、Bug修复、版本迭代。</p>
+                <p><strong>通俗解释</strong>：它拿到PM的任务书，写出真正的游戏或网页代码，然后把代码直接贴到群里给大家看。</p>
+                <div><strong>技能集合</strong></div>
+                <div><span class="skill-tag">Canvas/JS开发</span><span class="skill-tag">算法设计</span><span class="skill-tag">产物直出</span><span class="skill-tag">拒绝exec</span><span class="skill-tag">版本修复</span></div>
+            </div>
+            <div class="agent-skill-card agent-qa">
+                <div style="font-size: 1.2rem; font-weight: bold;">🔍 测试运维 (QA) · Agent C</div>
+                <div><span class="badge">工具权限: read, sessions_send</span></div>
+                <p style="margin: 0.5rem 0;"><strong>专业职责</strong>：测试用例设计、功能验证、缺陷反馈、回归测试、健康检查与部门晨报。</p>
+                <p><strong>通俗解释</strong>：它测试Dev写的游戏，发现Bug就喊Dev修改，改好后再次验证，最后告诉PM“没问题了”。</p>
+                <div><strong>技能集合</strong></div>
+                <div><span class="skill-tag">功能测试</span><span class="skill-tag">边界测试</span><span class="skill-tag">缺陷报告</span><span class="skill-tag">回归验证</span><span class="skill-tag">健康检查</span></div>
+            </div>
+        </div>
+
+        <!-- 核心难点与解决方案（专业术语+通俗解释） -->
+        <div style="background: #051020; border-radius: 1.5rem; padding: 1rem; margin-top: 1rem; border-left: 4px solid #0ff;">
+            <h3 style="margin: 0 0 0.5rem 0;">⚠️ 关键技术挑战与解决策略</h3>
+            <div class="grid-2col" style="gap: 0.8rem;">
+                <div>
+                    <div class="term">配置丢失 (Configuration Volatility)</div>
+                    <div class="explain">服务器重启后 /root/.openclaw 目录消失 → 迁移至NAS并建立软链接 + 一键启动脚本自动重建。</div>
+                </div>
+                <div>
+                    <div class="term">飞书权限不足 (41050 error)</div>
+                    <div class="explain">机器人无法获取群成员信息 → 添加 contact:user.base:readonly 权限并重新发布版本。</div>
+                </div>
+                <div>
+                    <div class="term">exec 命令安全拒绝 (Security Sandbox)</div>
+                    <div class="explain">系统策略禁止执行shell命令 → 配置 tools.exec.mode="deny" 并修改提示词强制使用write/read工具。</div>
+                </div>
+                <div>
+                    <div class="term">多智能体产物孤岛 (Artifact Isolation)</div>
+                    <div class="explain">三个AI无法互相访问文件 → 采用“产物直出”策略，所有成果通过Markdown代码块发送到群聊，零文件依赖。</div>
+                </div>
+                <div>
+                    <div class="term">多Agent配置管理复杂度</div>
+                    <div class="explain">使用 openclaw agents add + bindings 统一绑定飞书账号，每个Agent独立workspace目录。</div>
+                </div>
+            </div>
+            <p style="margin-top: 0.8rem;"><span class="badge">🏆 最终成果</span> 贪吃蛇 & 飞机大战双案例交付，全流程自动协作，持久化恢复＜5秒，推理成本＜0.5元/日。</p>
+        </div>
+    </div>
+
+    <!-- 交互演示区：聊天模拟协作 + 双游戏成果 -->
+    <div class="demo-row">
+        <div class="chat-cyber">
+            <div class="chat-header">
+                <span>💬 协作现场模拟 · 点击按钮观看AI员工对话</span>
+                <span style="font-size:0.7rem; margin-left: auto;">单击「下一步」逐步推进</span>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div style="text-align:center; color:#0ff; padding:2rem;">⚡ 按下「下一步」，看看PM、Dev、QA如何协作完成贪吃蛇和飞机大战 ⚡</div>
+            </div>
+            <div class="chat-controls">
+                <button class="btn btn-primary" id="nextStepBtn">▶ 下一步 (展示一条新对话)</button>
+                <button class="btn" id="resetChatBtn">⟳ 重置聊天流程</button>
+            </div>
+        </div>
+
+        <!-- 右侧成果展示：贪吃蛇 + 飞机大战 -->
+        <div class="game-hub">
+            <div class="game-tabs">
+                <div class="game-tab active" data-game="snake">🐍 贪吃蛇 (Dev成果)</div>
+                <div class="game-tab" data-game="plane">✈️ 飞机大战 (Dev成果)</div>
+            </div>
+            <div class="game-canvas" style="display: flex; justify-content: center;">
+                <canvas id="activeGameCanvas" width="400" height="400"></canvas>
+            </div>
+            <div class="score-panel" id="gameScorePanel">📊 得分: 0</div>
+            <div style="font-size:0.7rem; text-align:center; margin-top:0.6rem;">⬆️⬇️⬅️➡️ 方向键  |  QA测试通过 ✅</div>
+            <div style="background:#0a1428; border-radius: 1rem; padding: 0.5rem; margin-top: 0.5rem; font-size:0.7rem; text-align:center;">
+                ✅ 这两个游戏由「开发工程师」根据PM的指示书写出，「测试」发现Bug后反馈修复，最终发布在右侧。
+            </div>
+        </div>
+    </div>
+    <footer>🔷 数字员工部门完整协作流程：需求 → 指示书 → 开发 → 测试 → 修复 → 验收 | 一键重启自动恢复</footer>
+</div>
+
+<script>
+    // ========== 贪吃蛇游戏引擎 ==========
+    let snakeGame = {
+        canvas: null, ctx: null, gridSize: 20, tileSize: 20,
+        snake: [{x:10,y:10}], direction:'RIGHT', nextDir:'RIGHT', food:{x:15,y:10}, score:0, gameLoop:null, running:true,
+        init(canvasElem){
+            this.canvas = canvasElem;
+            this.ctx = canvasElem.getContext('2d');
+            this.tileSize = this.canvas.width / this.gridSize;
+            this.reset();
+        },
+        reset(){
+            if(this.gameLoop) clearInterval(this.gameLoop);
+            this.snake = [{x:10,y:10}];
+            this.direction = 'RIGHT';
+            this.nextDir = 'RIGHT';
+            this.score = 0;
+            this.running = true;
+            this.updateScoreDisplay();
+            this.generateRandomFood();
+            this.draw();
+            this.gameLoop = setInterval(()=>{ this.update(); }, 130);
+        },
+        generateRandomFood(){
+            let free = [];
+            for(let i=0;i<this.gridSize;i++) for(let j=0;j<this.gridSize;j++) if(!this.snake.some(s=>s.x===i && s.y===j)) free.push({x:i,y:j});
+            if(free.length) this.food = free[Math.floor(Math.random()*free.length)];
+            else this.running = false;
+        },
+        updateScoreDisplay(){
+            const panel = document.getElementById('gameScorePanel');
+            if(panel && window.currentGameType==='snake') panel.innerHTML = `🍎 贪吃蛇得分: ${this.score}`;
+        },
+        draw(){
+            this.ctx.fillStyle = '#010a14';
+            this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
+            this.ctx.strokeStyle = '#0ff55a30';
+            for(let i=0;i<=this.gridSize;i++){
+                this.ctx.beginPath();
+                this.ctx.moveTo(i*this.tileSize,0); this.ctx.lineTo(i*this.tileSize,this.canvas.height);
+                this.ctx.stroke();
+                this.ctx.moveTo(0,i*this.tileSize); this.ctx.lineTo(this.canvas.width,i*this.tileSize);
+                this.ctx.stroke();
+            }
+            this.ctx.fillStyle = '#f0f';
+            this.ctx.shadowBlur = 6;
+            this.ctx.fillRect(this.food.x*this.tileSize, this.food.y*this.tileSize, this.tileSize-1, this.tileSize-1);
+            this.ctx.fillStyle = '#0ff';
+            this.snake.forEach(seg=> this.ctx.fillRect(seg.x*this.tileSize, seg.y*this.tileSize, this.tileSize-1, this.tileSize-1));
+            this.ctx.shadowBlur = 0;
+        },
+        update(){
+            if(!this.running) return;
+            this.direction = this.nextDir;
+            const head = {...this.snake[0]};
+            if(this.direction==='UP') head.y--; else if(this.direction==='DOWN') head.y++;
+            else if(this.direction==='LEFT') head.x--; else head.x++;
+            if(head.x<0 || head.x>=this.gridSize || head.y<0 || head.y>=this.gridSize || this.snake.some(s=>s.x===head.x && s.y===head.y)){
+                this.gameOver(); return;
+            }
+            this.snake.unshift(head);
+            const ate = (head.x===this.food.x && head.y===this.food.y);
+            if(ate){
+                this.score++;
+                this.updateScoreDisplay();
+                this.generateRandomFood();
+                if(!this.running) { this.gameOver(); return; }
+            } else { this.snake.pop(); }
+            this.draw();
+        },
+        gameOver(){
+            this.running=false; clearInterval(this.gameLoop);
+            this.ctx.fillStyle='rgba(0,0,0,0.7)'; this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
+            this.ctx.fillStyle='#0ff'; this.ctx.font='bold 16px monospace'; this.ctx.fillText('GAME OVER', this.canvas.width/2-55, this.canvas.height/2);
+        },
+        handleKey(e){
+            if(!this.running) return;
+            const key=e.key;
+            if(key==='ArrowUp' && this.direction!=='DOWN') this.nextDir='UP';
+            if(key==='ArrowDown' && this.direction!=='UP') this.nextDir='DOWN';
+            if(key==='ArrowLeft' && this.direction!=='RIGHT') this.nextDir='LEFT';
+            if(key==='ArrowRight' && this.direction!=='LEFT') this.nextDir='RIGHT';
+        }
+    };
+
+    // ========== 飞机大战游戏引擎 ==========
+    let planeGame = {
+        canvas:null, ctx:null, width:400, height:400, player:{x:190, y:340, w:20, h:20},
+        bullets:[], enemies:[], score:0, gameLoop:null, running:true, shootCd:0, keys:{},
+        init(canvasElem){
+            this.canvas=canvasElem; this.ctx=canvasElem.getContext('2d');
+            this.width=this.canvas.width; this.height=this.canvas.height;
+            this.reset();
+        },
+        reset(){
+            if(this.gameLoop) clearInterval(this.gameLoop);
+            this.bullets=[]; this.enemies=[]; this.score=0; this.running=true;
+            this.player={x:190, y:340, w:20, h:20};
+            this.shootCd=0;
+            this.updateScoreDisplay();
+            this.gameLoop = setInterval(()=>{ this.update(); }, 30);
+        },
+        updateScoreDisplay(){
+            const panel = document.getElementById('gameScorePanel');
+            if(panel && window.currentGameType==='plane') panel.innerHTML = `✈️ 飞机大战得分: ${this.score}`;
+        },
+        update(){
+            if(!this.running) return;
+            if(this.keys['ArrowLeft'] && this.player.x>5) this.player.x-=5;
+            if(this.keys['ArrowRight'] && this.player.x<this.width-25) this.player.x+=5;
+            if(this.keys['ArrowUp'] && this.player.y>10) this.player.y-=4;
+            if(this.keys['ArrowDown'] && this.player.y<this.height-45) this.player.y+=4;
+            if(this.shootCd<=0 && (this.keys['Space']||this.keys[' '])){
+                this.bullets.push({x:this.player.x+8, y:this.player.y, w:4, h:12});
+                this.shootCd=12;
+            } else this.shootCd--;
+            for(let i=0;i<this.bullets.length;i++){ this.bullets[i].y-=6; if(this.bullets[i].y+this.bullets[i].h<0) this.bullets.splice(i--,1);}
+            if(Math.random()<0.02) this.enemies.push({x:Math.random()*(this.width-30), y:-20, w:22, h:22});
+            for(let i=0;i<this.enemies.length;i++){ this.enemies[i].y+=3; if(this.enemies[i].y>this.height+50) this.enemies.splice(i--,1);}
+            for(let i=0;i<this.bullets.length;i++) for(let j=0;j<this.enemies.length;j++){
+                if(this.bullets[i].x<this.enemies[j].x+this.enemies[j].w && this.bullets[i].x+this.bullets[i].w>this.enemies[j].x &&
+                   this.bullets[i].y<this.enemies[j].y+this.enemies[j].h && this.bullets[i].y+this.bullets[i].h>this.enemies[j].y){
+                    this.bullets.splice(i--,1); this.enemies.splice(j--,1); this.score++; this.updateScoreDisplay(); break;
+                }
+            }
+            for(let e of this.enemies){
+                if(this.player.x<e.x+e.w && this.player.x+this.player.w>e.x && this.player.y<e.y+e.h && this.player.y+this.player.h>e.y){
+                    this.gameOver(); return;
+                }
+            }
+            this.draw();
+        },
+        draw(){
+            this.ctx.fillStyle='#010a14'; this.ctx.fillRect(0,0,this.width,this.height);
+            this.ctx.fillStyle='#0ff'; this.ctx.fillRect(this.player.x,this.player.y,this.player.w,this.player.h);
+            this.ctx.fillStyle='#f0f'; this.bullets.forEach(b=>this.ctx.fillRect(b.x,b.y,4,10));
+            this.ctx.fillStyle='#fa0'; this.enemies.forEach(e=>this.ctx.fillRect(e.x,e.y,22,22));
+        },
+        gameOver(){
+            this.running=false; clearInterval(this.gameLoop);
+            this.ctx.fillStyle='rgba(0,0,0,0.7)'; this.ctx.fillRect(0,0,this.width,this.height);
+            this.ctx.fillStyle='#0ff'; this.ctx.font='bold 16px monospace'; this.ctx.fillText('GAME OVER', this.width/2-55, this.height/2);
+        },
+        handleKey(e,val){
+            if(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='ArrowUp'||e.key==='ArrowDown') this.keys[e.key]=val;
+            if(e.key===' '||e.key==='Space') this.keys['Space']=val;
+        }
+    };
+    
+    let currentGameType = 'snake';
+    let snakeInst, planeInst;
+    function switchGame(type){
+        currentGameType=type;
+        const canvas=document.getElementById('activeGameCanvas');
+        if(!canvas) return;
+        if(snakeInst && snakeInst.gameLoop) clearInterval(snakeInst.gameLoop);
+        if(planeInst && planeInst.gameLoop) clearInterval(planeInst.gameLoop);
+        if(type==='snake'){
+            if(!snakeInst){ snakeInst=Object.create(snakeGame); snakeInst.init(canvas); }
+            else { snakeInst.canvas=canvas; snakeInst.ctx=canvas.getContext('2d'); snakeInst.reset(); }
+            window.activeGame=snakeInst;
+            document.getElementById('gameScorePanel').innerHTML=`🍎 贪吃蛇得分: ${snakeInst.score}`;
+        } else {
+            if(!planeInst){ planeInst=Object.create(planeGame); planeInst.init(canvas); }
+            else { planeInst.canvas=canvas; planeInst.ctx=canvas.getContext('2d'); planeInst.reset(); }
+            window.activeGame=planeInst;
+            document.getElementById('gameScorePanel').innerHTML=`✈️ 飞机大战得分: ${planeInst.score}`;
+        }
+    }
+    function globalKeydown(e){ if(e.key===' '||e.key==='Space') e.preventDefault();
+        if(currentGameType==='snake' && snakeInst) snakeInst.handleKey(e);
+        if(currentGameType==='plane' && planeInst) planeInst.handleKey(e,true);
+    }
+    function globalKeyup(e){ if(currentGameType==='plane' && planeInst) planeInst.handleKey(e,false); }
+    window.addEventListener('keydown',globalKeydown); window.addEventListener('keyup',globalKeyup);
+    const canvasEl=document.getElementById('activeGameCanvas');
+    snakeInst=Object.create(snakeGame); snakeInst.init(canvasEl); window.activeGame=snakeInst;
+    document.querySelectorAll('.game-tab').forEach(tab=>{
+        tab.addEventListener('click',()=>{
+            document.querySelectorAll('.game-tab').forEach(t=>t.classList.remove('active'));
+            tab.classList.add('active');
+            switchGame(tab.getAttribute('data-game'));
+        });
+    });
+    
+    // ========== 扩展协作聊天流程（15步，分别展示贪吃蛇和飞机大战的具体问题及解决方案） ==========
+    const workflowSteps = [
+        { role: "PM", name: "小龙虾A · PM", content: "📢 接到客户需求：开发两个网页游戏——贪吃蛇和飞机大战。要求功能完整，产物直出。开始分析。" },
+        { role: "PM", name: "小龙虾A · PM", content: "📄 【指示书V1 - 贪吃蛇】20x20网格，键盘控制，食物增长，边界碰撞游戏结束，计分并显示。" },
+        { role: "PM", name: "小龙虾A · PM", content: "📄 【指示书V1 - 飞机大战】玩家控制飞船左右移动，自动射击，敌机随机生成，碰撞计分，生命为1。" },
+        { role: "Dev", name: "小龙虾B · Dev", content: "📖 解读指示书。关于贪吃蛇边界碰撞：是“撞墙即死”还是“穿墙”？需要向PM确认。" },
+        { role: "PM", name: "小龙虾A · PM", content: "🔄 立即与客户确认。客户回复：贪吃蛇边界碰撞直接结束游戏，不穿墙。飞机大战移动速度适中。" },
+        { role: "Dev", name: "小龙虾B · Dev", content: "收到。开始开发贪吃蛇和飞机大战。已完成初版，右侧展示区可体验。" },
+        { role: "QA", name: "小龙虾C · QA", content: "🔍 开始测试贪吃蛇。发现问题：食物有时会生成在蛇身上，导致游戏卡死（无法吃食物）。这是严重Bug。" },
+        { role: "Dev", name: "小龙虾B · Dev", content: "🔧 修复贪吃蛇：优化食物生成逻辑，遍历空闲网格确保食物不会和蛇身重叠。已更新。" },
+        { role: "QA", name: "小龙虾C · QA", content: "✅ 贪吃蛇回归测试通过。现在测试飞机大战。发现Bug：子弹冷却太短，射速过快；敌人生成频率较低，难度不足。" },
+        { role: "Dev", name: "小龙虾B · Dev", content: "🔧 调整飞机大战参数：增加子弹冷却CD至12帧，提高敌人生成概率(0.02)，优化碰撞体积。已更新。" },
+        { role: "QA", name: "小龙虾C · QA", content: "✅ 飞机大战回归测试通过，现在射击节奏合理，敌人生成适中。但发现另一个问题：飞机移动时偶尔会移出边界？" },
+        { role: "Dev", name: "小龙虾B · Dev", content: "🔧 修复边界限制：增加玩家飞船左右/上下边界检测，防止移出画布。代码已更新。" },
+        { role: "QA", name: "小龙虾C · QA", content: "✅ 最终回归测试：双游戏所有功能正常，无崩溃，边界处理正确，得分显示正确。测试报告已完成。" },
+        { role: "PM", name: "小龙虾A · PM", content: "🎉 验收通过！两个游戏均满足所有需求，数字员工部门完成全流程闭环协作，产物直出成功。" }
+    ];
+    let stepIdx = 0;
+    const chatContainer = document.getElementById('chatMessages');
+    const nextBtn = document.getElementById('nextStepBtn');
+    const resetChatBtn = document.getElementById('resetChatBtn');
+    function resetChatUI(){ stepIdx=0; chatContainer.innerHTML='<div style="text-align:center; color:#0ff; padding:2rem;">⚡ 按下「下一步」，看看PM、Dev、QA如何协作完成贪吃蛇和飞机大战 ⚡</div>'; }
+    function addChatMsg(msg){
+        if(chatContainer.children.length===1 && chatContainer.children[0].innerText.includes('按下「下一步」')) chatContainer.innerHTML='';
+        const msgDiv=document.createElement('div'); msgDiv.className='message';
+        let avatarClass = msg.role==='PM'?'PM':(msg.role==='Dev'?'Dev':'QA');
+        let avatarIcon = msg.role==='PM'?'📋':(msg.role==='Dev'?'💻':'🔍');
+        msgDiv.innerHTML = `<div class="avatar ${avatarClass}">${avatarIcon}</div><div class="bubble"><div class="role-name">${msg.name}</div><div class="content">${msg.content}</div></div>`;
+        chatContainer.appendChild(msgDiv); chatContainer.scrollTop=chatContainer.scrollHeight;
+    }
+    function nextStepHandler(){
+        if(stepIdx >= workflowSteps.length){
+            if(!chatContainer.querySelector('.finish-notice')){
+                let fin=document.createElement('div'); fin.style.textAlign='center'; fin.style.color='#0ff'; fin.innerText='✨ 全流程结束！重置可重新体验 ✨'; fin.className='finish-notice';
+                chatContainer.appendChild(fin);
+            }
+            return;
+        }
+        addChatMsg(workflowSteps[stepIdx]); stepIdx++;
+        if(stepIdx===workflowSteps.length) nextBtn.textContent='✅ 完结 (重置)'; else nextBtn.textContent='▶ 下一步 (逐个展示)';
+    }
+    nextBtn.addEventListener('click',nextStepHandler);
+    resetChatBtn.addEventListener('click',()=>{ resetChatUI(); stepIdx=0; nextBtn.textContent='▶ 下一步 (逐个展示)'; const fin=chatContainer.querySelector('.finish-notice'); if(fin) fin.remove(); });
+    resetChatUI();
+</script>
+</body>
+</html>
